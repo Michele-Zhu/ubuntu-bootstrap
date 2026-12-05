@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Exit if it fails
-set -euo pipefail
+set -Eeuo pipefail
 trap 'echo; echo "ERROR: docker-install failed at line $LINENO"; read -rp "Press Enter to close..."' ERR
 
 echo "setting up Docker "
