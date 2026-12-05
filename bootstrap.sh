@@ -6,33 +6,61 @@ trap 'echo; echo "ERROR: bootstrap failed at line $LINENO"; read -rp "Press Ente
 # --------------------------------------------------
 # Configuration
 # --------------------------------------------------
-
-SCRIPT_NAME="$(basename "$0")"
-
 SELECTION=false
 INSTALL_ALL=false
+INSTALL_MINIMAL=false
 
-INSTALL_ESSENTIALS=false
-INSTALL_PYENV=false
-INSTALL_YQ=false
-INSTALL_GITLFS=false
-INSTALL_GLAB=false
-INSTALL_DOCKER_ENGINE=false
-INSTALL_CHROME=false
-INSTALL_SUBLIME=false
-INSTALL_VSCODE=false
-INSTALL_GNOME=false
-INSTALL_AUDIO=false
-INSTALL_VLC=false
-INSTALL_SPICETIFY=false
-INSTALL_TEAMS=false
-INSTALL_CLAUDE_CODE=false
-INSTALL_OBSIDIAN=false
+# Components installed by --minimal (flags from the table below; install order still follows the table)
+MINIMAL=(essentials glab git-lfs vscode docker_engine teams claude_code)
+
+# Components: one line each, "flag | install function | description".
+# The order of this list is the install order.
+# To add a tool: add a line here and write its install_* function below.
+COMPONENTS=(
+    "essentials       | install_essentials       | Install git, curl, wget, gpg and tmux"
+    "yq               | install_yq               | Install yq"
+    "pyenv            | install_pyenv            | Install pyenv and build dependencies"
+    "git-lfs          | install_gitlfs           | Install git-lfs"
+    "glab             | install_glab             | Install gitlab cli"
+    "chrome           | install_chrome           | Install Google Chrome"
+    "gnome-extensions | install_gnome_extensions | Install GNOME Browser Connector"
+    "sublime          | install_sublime          | Install Sublime Text"
+    "vscode           | install_vscode           | Install Visual Studio Code"
+    "audio            | install_audio            | Install PulseAudio Volume Control"
+    "vlc              | install_vlc              | Install VLC"
+    "docker_engine    | install_docker_engine    | Install Docker Engine"
+    "spicetify        | install_spicetify        | Install Spicetify"
+    "teams            | install_teams            | Install Teams for Linux"
+    "claude_code      | install_claude_code      | Install Claude Code"
+    "obsidian         | install_obsidian         | Install Obsidian"
+    "cargo            | install_cargo            | Install Cargo (RUST)"
+    "tldr             | install_tldr             | Install tldr (tealdeer), requires --cargo"
+)
+
+# Split the table: ORDER = flags in install order, FUNC/DESC = lookup by flag
+ORDER=()
+declare -A FUNC=() DESC=() SELECTED=()
+for line in "${COMPONENTS[@]}"; do
+    IFS='|' read -r flag func desc <<< "$line"
+    read -r flag <<< "$flag"; read -r func <<< "$func"; read -r desc <<< "$desc"  # trim spaces
+    ORDER+=("$flag")
+    FUNC[$flag]="$func"
+    DESC[$flag]="$desc"
+done
 
 YELLOW='\e[33m'
 TXT_COLOR_RESET='\e[0m'
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_NAME="$(basename "$0")"
+
+# Work from ~/Downloads, or ~ when it doesn't exist (e.g. docker).
+# Must stay below SCRIPT_DIR: that line resolves a relative path from the current dir.
+if [[ -d "$HOME/Downloads" ]]; then
+    cd "$HOME/Downloads"
+else
+    cd "$HOME"
+fi
 # --------------------------------------------------
 # Help
 # --------------------------------------------------
@@ -41,29 +69,20 @@ usage() {
     cat <<EOF
 Usage:
   $SCRIPT_NAME --all
+  $SCRIPT_NAME --minimal
   $SCRIPT_NAME --selection [OPTIONS]
 
-Main options:
+Main options (pick one):
   --all                 Install everything
+  --minimal             Install only: ${MINIMAL[*]}
   --selection           Enable selective installation
 
 Selection options (require --selection):
-  --essentials          Install git, curl, wget, gpg and tmux
-  --pyenv               Install pyenv and build dependencies
-  --yq                  Install yq
-  --git-lfs             Install git-lfs
-  --glab                Install gitlab cli
-  --docker_engine       Install Docker Engine
-  --chrome              Install Google Chrome
-  --sublime             Install Sublime Text
-  --vscode              Install Visual Studio Code
-  --gnome-extensions    Install GNOME Browser Connector
-  --audio               Install PulseAudio Volume Control
-  --vlc                 Install VLC
-  --spicetify           Install Spicetify
-  --teams               Install Teams for Linux
-  --claude_code         Install Claude Code
-  --obsidian            Install Obsidian
+EOF
+    for flag in "${ORDER[@]}"; do
+        printf "  --%-19s %s\n" "$flag" "${DESC[$flag]}"
+    done
+    cat <<EOF
 
 Other options:
   -h, --help            Display this help
@@ -92,65 +111,24 @@ for arg in "$@"; do
         --all)
             INSTALL_ALL=true
             ;;
+        --minimal)
+            INSTALL_MINIMAL=true
+            ;;
         --selection)
             SELECTION=true
-            ;;
-        --essentials)
-            INSTALL_ESSENTIALS=true
-            ;;
-        --pyenv)
-            INSTALL_PYENV=true
-            ;;
-        --yq)
-            INSTALL_YQ=true
-            ;;
-        --git-lfs)
-            INSTALL_GITLFS=true
-            ;;
-        --glab)
-            INSTALL_GLAB=true
-            ;;
-        --docker_engine)
-            INSTALL_DOCKER_ENGINE=true
-            ;;
-        --chrome)
-            INSTALL_CHROME=true
-            ;;
-        --sublime)
-            INSTALL_SUBLIME=true
-            ;;
-        --vscode)
-            INSTALL_VSCODE=true
-            ;;
-        --gnome-extensions)
-            INSTALL_GNOME=true
-            ;;
-        --audio)
-            INSTALL_AUDIO=true
-            ;;
-        --vlc)
-            INSTALL_VLC=true
-            ;;
-        --spicetify)
-            INSTALL_SPICETIFY=true
-            ;;
-        --teams)
-            INSTALL_TEAMS=true
-            ;;
-        --claude_code)
-            INSTALL_CLAUDE_CODE=true
-            ;;
-        --obsidian)
-            INSTALL_OBSIDIAN=true
             ;;
         -h|--help)
             usage
             exit 0
             ;;
         *)
-            echo "ERROR: Unknown option: $arg"
-            usage
-            exit 1
+            flag="${arg#--}"
+            if [[ "$arg" != --* || -z "${FUNC[$flag]:-}" ]]; then
+                echo "ERROR: Unknown option: $arg"
+                usage
+                exit 1
+            fi
+            SELECTED[$flag]=1
             ;;
     esac
 done
@@ -159,54 +137,43 @@ done
 # Validate arguments
 # --------------------------------------------------
 
-if [[ "$INSTALL_ALL" == true && "$SELECTION" == true ]]; then
-    echo "ERROR: --all and --selection cannot be used together."
+modes=0
+for mode in "$INSTALL_ALL" "$INSTALL_MINIMAL" "$SELECTION"; do
+    [[ "$mode" == true ]] && modes=$((modes + 1))
+done
+if [[ $modes -gt 1 ]]; then
+    echo "ERROR: --all, --minimal and --selection cannot be used together."
     exit 1
 fi
 
-if [[ "$INSTALL_ALL" == true ]]; then
-    INSTALL_ESSENTIALS=true
-    INSTALL_YQ=true
-    INSTALL_PYENV=true
-    INSTALL_GITLFS=true
-    INSTALL_GLAB=true
-    INSTALL_DOCKER_ENGINE=true
-    INSTALL_CHROME=true
-    INSTALL_SUBLIME=true
-    INSTALL_VSCODE=true
-    INSTALL_GNOME=true
-    INSTALL_AUDIO=true
-    INSTALL_VLC=true
-    INSTALL_SPICETIFY=true
-    INSTALL_TEAMS=true
-    INSTALL_CLAUDE_CODE=true
-    INSTALL_OBSIDIAN=true
-fi
-
-if [[ "$SELECTION" == false && "$INSTALL_ALL" == false ]]; then
-    echo "ERROR: You must specify --all or --selection."
+if [[ $modes -eq 0 ]]; then
+    echo "ERROR: You must specify --all, --minimal or --selection."
     usage
     exit 1
 fi
 
-if [[ "$SELECTION" == true ]] &&
-   [[ "$INSTALL_ESSENTIALS" == false &&
-      "$INSTALL_YQ" == false &&
-      "$INSTALL_PYENV" == false &&
-      "$INSTALL_GITLFS" == false &&
-      "$INSTALL_GLAB" == false &&
-      "$INSTALL_DOCKER_ENGINE" == false &&
-      "$INSTALL_CHROME" == false &&
-      "$INSTALL_SUBLIME" == false &&
-      "$INSTALL_VSCODE" == false &&
-      "$INSTALL_GNOME" == false &&
-      "$INSTALL_AUDIO" == false &&
-      "$INSTALL_SPICETIFY" == false &&
-      "$INSTALL_VLC" == false &&
-      "$INSTALL_TEAMS" == false &&
-      "$INSTALL_CLAUDE_CODE" == false &&
-      "$INSTALL_OBSIDIAN" == false ]]; then
+if [[ "$INSTALL_ALL" == true ]]; then
+    for flag in "${ORDER[@]}"; do SELECTED[$flag]=1; done
+fi
+
+if [[ "$INSTALL_MINIMAL" == true ]]; then
+    for flag in "${MINIMAL[@]}"; do
+        if [[ -z "${FUNC[$flag]:-}" ]]; then
+            echo "ERROR: MINIMAL lists unknown component: $flag"
+            exit 1
+        fi
+        SELECTED[$flag]=1
+    done
+fi
+
+if [[ ${#SELECTED[@]} -eq 0 ]]; then
     echo "ERROR: Select at least one component."
+    usage
+    exit 1
+fi
+
+if [[ -n "${SELECTED[tldr]:-}" && -z "${SELECTED[cargo]:-}" ]]; then
+    echo "ERROR: --tldr requires --cargo to be selected too."
     usage
     exit 1
 fi
@@ -244,10 +211,6 @@ while true; do sudo -n true; sleep 60; kill -0 "$$" 2>/dev/null || exit; done 2>
 # Installation functions
 # --------------------------------------------------
 
-info "Updating system packages..."
-sudo apt-get update
-sudo apt-get upgrade -y
-
 install_essentials() {
     info "Installing essentials..."
     sudo apt-get install -y git curl wget gpg tmux
@@ -258,20 +221,17 @@ install_pyenv() {
     run_script pyenv-install.sh
 }
 
-# not tested yet
 install_yq(){
     info "Installing yq..."
     sudo wget https://github.com/mikefarah/yq/releases/latest/download/yq_linux_amd64 -O /usr/local/bin/yq &&\
     sudo chmod +x /usr/local/bin/yq
 }
 
-# not tested yet
 install_gitlfs(){
     info "Installing git-lfs..."
-    curl -s https://packagecloud.io/install/repositories/github/git-lfs/script.deb.sh | sudo bash
+    curl -fsSL https://packagecloud.io/install/repositories/github/git-lfs/script.deb.sh | sudo bash
 }
 
-# not tested yet
 install_glab() {
     info "Installing gitlab..."
     sudo apt install -y glab
@@ -284,7 +244,7 @@ install_chrome() {
 
 install_gnome_extensions(){
     info "Installing gnome-browser-connector..."
-    sudo apt install gnome-browser-connector
+    sudo apt install -y gnome-browser-connector
 }
 
 install_sublime() {
@@ -341,26 +301,39 @@ install_obsidian() {
     run_script obsidian-install.sh
 }
 
+install_cargo(){
+    info "Installing Cargo"
+    curl https://sh.rustup.rs -sSf |  sh -s -- -y
+}
+
+install_tldr(){
+    info "Installing Teal Deer"
+    # tldr is not active until you reload bash
+    cargo install tealdeer
+    # shellcheck source=/dev/null
+    source ~/.bashrc
+    tldr --update
+    # tldr autocomplete
+    curl -L -o bash_tealdeer https://raw.githubusercontent.com/tealdeer-rs/tealdeer/main/completion/bash_tealdeer
+    sudo cp ./bash_tealdeer /usr/share/bash-completion/completions/tldr
+}
+
+# --------------------------------------------------
+# Update
+# --------------------------------------------------
+info "Updating system packages..."
+sudo apt-get update
+sudo apt-get upgrade -y
+
 # --------------------------------------------------
 # Execute selected installations
 # --------------------------------------------------
 
-[[ "$INSTALL_ESSENTIALS" == true ]] && install_essentials
-[[ "$INSTALL_YQ" == true ]] && install_yq
-[[ "$INSTALL_PYENV" == true ]] && install_pyenv
-[[ "$INSTALL_GITLFS" == true ]] && install_gitlfs
-[[ "$INSTALL_GLAB" == true ]] && install_glab
-[[ "$INSTALL_CHROME" == true ]] && install_chrome
-[[ "$INSTALL_GNOME" == true ]] && install_gnome_extensions
-[[ "$INSTALL_SUBLIME" == true ]] && install_sublime
-[[ "$INSTALL_VSCODE" == true ]] && install_vscode
-[[ "$INSTALL_AUDIO" == true ]] && install_audio
-[[ "$INSTALL_VLC" == true ]] && install_vlc
-[[ "$INSTALL_DOCKER_ENGINE" == true ]] && install_docker_engine
-[[ "$INSTALL_SPICETIFY" == true ]] && install_spicetify
-[[ "$INSTALL_TEAMS" == true ]] && install_teams
-[[ "$INSTALL_CLAUDE_CODE" == true ]] && install_claude_code
-[[ "$INSTALL_OBSIDIAN" == true ]] && install_obsidian
+for flag in "${ORDER[@]}"; do
+    if [[ -n "${SELECTED[$flag]:-}" ]]; then
+        "${FUNC[$flag]}"
+    fi
+done
 
 # --------------------------------------------------
 # Remove obsolete packages
