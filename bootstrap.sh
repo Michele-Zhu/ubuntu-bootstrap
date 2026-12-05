@@ -10,24 +10,40 @@ trap 'echo; echo "ERROR: bootstrap failed at line $LINENO"; read -rp "Press Ente
 SELECTION=false
 INSTALL_ALL=false
 
-INSTALL_ESSENTIALS=false
-INSTALL_PYENV=false
-INSTALL_YQ=false
-INSTALL_GITLFS=false
-INSTALL_GLAB=false
-INSTALL_DOCKER_ENGINE=false
-INSTALL_CHROME=false
-INSTALL_SUBLIME=false
-INSTALL_VSCODE=false
-INSTALL_GNOME=false
-INSTALL_AUDIO=false
-INSTALL_VLC=false
-INSTALL_SPICETIFY=false
-INSTALL_TEAMS=false
-INSTALL_CLAUDE_CODE=false
-INSTALL_OBSIDIAN=false
-INSTALL_CARGO=false
-INSTALL_TLDR=false
+# Components: one line each, "flag | install function | description".
+# The order of this list is the install order.
+# To add a tool: add a line here and write its install_* function below.
+COMPONENTS=(
+    "essentials       | install_essentials       | Install git, curl, wget, gpg and tmux"
+    "yq               | install_yq               | Install yq"
+    "pyenv            | install_pyenv            | Install pyenv and build dependencies"
+    "git-lfs          | install_gitlfs           | Install git-lfs"
+    "glab             | install_glab             | Install gitlab cli"
+    "chrome           | install_chrome           | Install Google Chrome"
+    "gnome-extensions | install_gnome_extensions | Install GNOME Browser Connector"
+    "sublime          | install_sublime          | Install Sublime Text"
+    "vscode           | install_vscode           | Install Visual Studio Code"
+    "audio            | install_audio            | Install PulseAudio Volume Control"
+    "vlc              | install_vlc              | Install VLC"
+    "docker_engine    | install_docker_engine    | Install Docker Engine"
+    "spicetify        | install_spicetify        | Install Spicetify"
+    "teams            | install_teams            | Install Teams for Linux"
+    "claude_code      | install_claude_code      | Install Claude Code"
+    "obsidian         | install_obsidian         | Install Obsidian"
+    "cargo            | install_cargo            | Install Cargo (RUST)"
+    "tldr             | install_tldr             | Install tldr (tealdeer), requires --cargo"
+)
+
+# Split the table: ORDER = flags in install order, FUNC/DESC = lookup by flag
+ORDER=()
+declare -A FUNC=() DESC=() SELECTED=()
+for line in "${COMPONENTS[@]}"; do
+    IFS='|' read -r flag func desc <<< "$line"
+    read -r flag <<< "$flag"; read -r func <<< "$func"; read -r desc <<< "$desc"  # trim spaces
+    ORDER+=("$flag")
+    FUNC[$flag]="$func"
+    DESC[$flag]="$desc"
+done
 
 YELLOW='\e[33m'
 TXT_COLOR_RESET='\e[0m'
@@ -49,24 +65,11 @@ Main options:
   --selection           Enable selective installation
 
 Selection options (require --selection):
-  --essentials          Install git, curl, wget, gpg and tmux
-  --pyenv               Install pyenv and build dependencies
-  --yq                  Install yq
-  --git-lfs             Install git-lfs
-  --glab                Install gitlab cli
-  --docker_engine       Install Docker Engine
-  --chrome              Install Google Chrome
-  --sublime             Install Sublime Text
-  --vscode              Install Visual Studio Code
-  --gnome-extensions    Install GNOME Browser Connector
-  --audio               Install PulseAudio Volume Control
-  --vlc                 Install VLC
-  --spicetify           Install Spicetify
-  --teams               Install Teams for Linux
-  --claude_code         Install Claude Code
-  --obsidian            Install Obsidian
-  --cargo               Install Cargo (RUST)
-  --tldr                Install tldr (tealdeer), requires --cargo
+EOF
+    for flag in "${ORDER[@]}"; do
+        printf "  --%-19s %s\n" "$flag" "${DESC[$flag]}"
+    done
+    cat <<EOF
 
 Other options:
   -h, --help            Display this help
@@ -98,68 +101,18 @@ for arg in "$@"; do
         --selection)
             SELECTION=true
             ;;
-        --essentials)
-            INSTALL_ESSENTIALS=true
-            ;;
-        --pyenv)
-            INSTALL_PYENV=true
-            ;;
-        --yq)
-            INSTALL_YQ=true
-            ;;
-        --git-lfs)
-            INSTALL_GITLFS=true
-            ;;
-        --glab)
-            INSTALL_GLAB=true
-            ;;
-        --docker_engine)
-            INSTALL_DOCKER_ENGINE=true
-            ;;
-        --chrome)
-            INSTALL_CHROME=true
-            ;;
-        --sublime)
-            INSTALL_SUBLIME=true
-            ;;
-        --vscode)
-            INSTALL_VSCODE=true
-            ;;
-        --gnome-extensions)
-            INSTALL_GNOME=true
-            ;;
-        --audio)
-            INSTALL_AUDIO=true
-            ;;
-        --vlc)
-            INSTALL_VLC=true
-            ;;
-        --spicetify)
-            INSTALL_SPICETIFY=true
-            ;;
-        --teams)
-            INSTALL_TEAMS=true
-            ;;
-        --claude_code)
-            INSTALL_CLAUDE_CODE=true
-            ;;
-        --obsidian)
-            INSTALL_OBSIDIAN=true
-            ;;
-        --cargo)
-            INSTALL_CARGO=true
-            ;;
-        --tldr)
-            INSTALL_TLDR=true
-            ;;
         -h|--help)
             usage
             exit 0
             ;;
         *)
-            echo "ERROR: Unknown option: $arg"
-            usage
-            exit 1
+            flag="${arg#--}"
+            if [[ "$arg" != --* || -z "${FUNC[$flag]:-}" ]]; then
+                echo "ERROR: Unknown option: $arg"
+                usage
+                exit 1
+            fi
+            SELECTED[$flag]=1
             ;;
     esac
 done
@@ -173,58 +126,23 @@ if [[ "$INSTALL_ALL" == true && "$SELECTION" == true ]]; then
     exit 1
 fi
 
-if [[ "$INSTALL_ALL" == true ]]; then
-    INSTALL_ESSENTIALS=true
-    INSTALL_YQ=true
-    INSTALL_PYENV=true
-    INSTALL_GITLFS=true
-    INSTALL_GLAB=true
-    INSTALL_DOCKER_ENGINE=true
-    INSTALL_CHROME=true
-    INSTALL_SUBLIME=true
-    INSTALL_VSCODE=true
-    INSTALL_GNOME=true
-    INSTALL_AUDIO=true
-    INSTALL_VLC=true
-    INSTALL_SPICETIFY=true
-    INSTALL_TEAMS=true
-    INSTALL_CLAUDE_CODE=true
-    INSTALL_OBSIDIAN=true
-    INSTALL_CARGO=true
-    INSTALL_TLDR=true
-fi
-
 if [[ "$SELECTION" == false && "$INSTALL_ALL" == false ]]; then
     echo "ERROR: You must specify --all or --selection."
     usage
     exit 1
 fi
 
-if [[ "$SELECTION" == true ]] &&
-   [[ "$INSTALL_ESSENTIALS" == false &&
-      "$INSTALL_YQ" == false &&
-      "$INSTALL_PYENV" == false &&
-      "$INSTALL_GITLFS" == false &&
-      "$INSTALL_GLAB" == false &&
-      "$INSTALL_DOCKER_ENGINE" == false &&
-      "$INSTALL_CHROME" == false &&
-      "$INSTALL_SUBLIME" == false &&
-      "$INSTALL_VSCODE" == false &&
-      "$INSTALL_GNOME" == false &&
-      "$INSTALL_AUDIO" == false &&
-      "$INSTALL_SPICETIFY" == false &&
-      "$INSTALL_VLC" == false &&
-      "$INSTALL_TEAMS" == false &&
-      "$INSTALL_CLAUDE_CODE" == false &&
-      "$INSTALL_OBSIDIAN" == false &&
-      "$INSTALL_CARGO" == false &&
-      "$INSTALL_TLDR" == false ]]; then
+if [[ "$INSTALL_ALL" == true ]]; then
+    for flag in "${ORDER[@]}"; do SELECTED[$flag]=1; done
+fi
+
+if [[ ${#SELECTED[@]} -eq 0 ]]; then
     echo "ERROR: Select at least one component."
     usage
     exit 1
 fi
 
-if [[ "$INSTALL_TLDR" == true && "$INSTALL_CARGO" == false ]]; then
+if [[ -n "${SELECTED[tldr]:-}" && -z "${SELECTED[cargo]:-}" ]]; then
     echo "ERROR: --tldr requires --cargo to be selected too."
     usage
     exit 1
@@ -384,24 +302,11 @@ sudo apt-get upgrade -y
 # Execute selected installations
 # --------------------------------------------------
 
-[[ "$INSTALL_ESSENTIALS" == true ]] && install_essentials
-[[ "$INSTALL_YQ" == true ]] && install_yq
-[[ "$INSTALL_PYENV" == true ]] && install_pyenv
-[[ "$INSTALL_GITLFS" == true ]] && install_gitlfs
-[[ "$INSTALL_GLAB" == true ]] && install_glab
-[[ "$INSTALL_CHROME" == true ]] && install_chrome
-[[ "$INSTALL_GNOME" == true ]] && install_gnome_extensions
-[[ "$INSTALL_SUBLIME" == true ]] && install_sublime
-[[ "$INSTALL_VSCODE" == true ]] && install_vscode
-[[ "$INSTALL_AUDIO" == true ]] && install_audio
-[[ "$INSTALL_VLC" == true ]] && install_vlc
-[[ "$INSTALL_DOCKER_ENGINE" == true ]] && install_docker_engine
-[[ "$INSTALL_SPICETIFY" == true ]] && install_spicetify
-[[ "$INSTALL_TEAMS" == true ]] && install_teams
-[[ "$INSTALL_CLAUDE_CODE" == true ]] && install_claude_code
-[[ "$INSTALL_OBSIDIAN" == true ]] && install_obsidian
-[[ "$INSTALL_CARGO" == true ]] && install_cargo
-[[ "$INSTALL_TLDR" == true ]] && install_tldr
+for flag in "${ORDER[@]}"; do
+    if [[ -n "${SELECTED[$flag]:-}" ]]; then
+        "${FUNC[$flag]}"
+    fi
+done
 
 # --------------------------------------------------
 # Remove obsolete packages
