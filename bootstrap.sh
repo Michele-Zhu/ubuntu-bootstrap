@@ -6,7 +6,6 @@ trap 'echo; echo "ERROR: bootstrap failed at line $LINENO"; read -rp "Press Ente
 # --------------------------------------------------
 # Configuration
 # --------------------------------------------------
-
 SELECTION=false
 INSTALL_ALL=false
 
@@ -50,6 +49,14 @@ TXT_COLOR_RESET='\e[0m'
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SCRIPT_NAME="$(basename "$0")"
+
+# Work from ~/Downloads, or ~ when it doesn't exist (e.g. docker).
+# Must stay below SCRIPT_DIR: that line resolves a relative path from the current dir.
+if [[ -d "$HOME/Downloads" ]]; then
+    cd "$HOME/Downloads"
+else
+    cd "/workspaces"
+fi
 # --------------------------------------------------
 # Help
 # --------------------------------------------------
