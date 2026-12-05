@@ -11,15 +11,17 @@ INSTALL_ALL=false
 INSTALL_MINIMAL=false
 
 # Components installed by --minimal (flags from the table below; install order still follows the table)
-MINIMAL=(essentials glab git-lfs vscode docker_engine teams claude_code)
+MINIMAL=(essentials uv glab git-lfs vscode docker_engine teams claude_code)
 
 # Components: one line each, "flag | install function | description".
 # The order of this list is the install order.
 # To add a tool: add a line here and write its install_* function below.
 COMPONENTS=(
     "essentials       | install_essentials       | Install git, curl, wget, gpg and tmux"
+    "nvidia           | install_nvidia           | Install recommended NVIDIA drivers (needs reboot)"
     "yq               | install_yq               | Install yq"
     "pyenv            | install_pyenv            | Install pyenv and build dependencies"
+    "uv               | install_uv               | Install uv (Python package manager)"
     "git-lfs          | install_gitlfs           | Install git-lfs"
     "glab             | install_glab             | Install gitlab cli"
     "chrome           | install_chrome           | Install Google Chrome"
@@ -221,6 +223,11 @@ install_pyenv() {
     run_script pyenv-install.sh
 }
 
+install_uv(){
+    info "Installing uv"
+    curl -LsSf https://astral.sh/uv/install.sh | sh
+}
+
 install_yq(){
     info "Installing yq..."
     sudo wget https://github.com/mikefarah/yq/releases/latest/download/yq_linux_amd64 -O /usr/local/bin/yq &&\
@@ -308,14 +315,12 @@ install_cargo(){
 
 install_tldr(){
     info "Installing Teal Deer"
-    # tldr is not active until you reload bash
-    cargo install tealdeer
-    # shellcheck source=/dev/null
-    source ~/.bashrc
-    tldr --update
-    # tldr autocomplete
-    curl -L -o bash_tealdeer https://raw.githubusercontent.com/tealdeer-rs/tealdeer/main/completion/bash_tealdeer
-    sudo cp ./bash_tealdeer /usr/share/bash-completion/completions/tldr
+    run_script tldr-install.sh
+}
+
+install_nvidia(){
+    info "Installing NVIDIA drivers..."
+    run_script nvidia-install.sh
 }
 
 # --------------------------------------------------

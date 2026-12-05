@@ -10,7 +10,7 @@ chmod +x ./<script-name>.sh
 ./bootstrap.sh --all
 ./templates.sh
 
-# install the minimal set (essentials, glab, git-lfs, vscode, docker engine, teams, claude code)
+# install the minimal set (essentials, uv, glab, git-lfs, vscode, docker engine, teams, claude code)
 ./bootstrap.sh --minimal
 
 # install selected 
@@ -47,12 +47,11 @@ git config --global user.email
 ## Chore list 
 Target to automate:
 - gnome configuration
-- uv
 
 Tested releases:
 - Ubuntu26.06 LTS (AMD64)
 - Ubuntu24.04 LTS (Docker devcontainer)
 
 TODO:
-- [Urgent] INSTALL UBUNTU DRIVERS AND NVIDIA DRIVERS 
+- [Urgent] INSTALL UBUNTU DRIVERS AND NVIDIA DRIVERS (Not tested)
 
