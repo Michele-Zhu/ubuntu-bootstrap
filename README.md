@@ -3,8 +3,10 @@ This is a set of scripts that makes easy for me to install a Ubuntu machine and 
 
 # USAGE
 ```
+# make the scripts executable
+chmod +x ./<script-name>.sh
+
 # install everything 
-chmod +x ./bootstrap.sh
 ./bootstrap.sh --all
 ./templates.sh
 
@@ -15,7 +17,7 @@ chmod +x ./bootstrap.sh
 ./bootstrap.sh --selection --<package_name>
 
 # You can run a single install as
-sudo bash ./scripts/<install_file>.sh
+./scripts/<script-name>.sh
 ```
 Run as your normal user, not with `sudo`: the script calls `sudo` itself for the steps that need root (apt, snap, writing to /etc and /usr/local/bin) and asks for your password once. Per-user tools (pyenv, claude code, templates) install into your home.
 
@@ -26,28 +28,7 @@ Note: it may duplicate existing sources, so check `/etc/apt/sources.list.d/` aft
 sudo apt modernize-sources
 ```
 
-## chore list 
-Target to automate:
-- git alias
-- cli tools
-- gnome configuration
-- tmux
-- yq, glab, git-lfs
-- pyenv 
-- uv
-
-Tested releases:
-- Ubuntu26.06 LTS (AMD64)
-- Ubuntu24.04 LTS (Docker devcontainer)
-
-TODO:
-- make the installation architecture independent (use env variable or options)
-- [Urgent] INSTALL UBUNTU DRIVERS AND NVIDIA DRIVERS 
-- there is much bloat, create a minimal set of installs
-- audit each install function: confirm which commands really need root and keep `sudo` only on those (`sudo -v` at the start only caches the password, it does not elevate commands without `sudo`)
-
-
-### Git Alias and config
+## Git Alias and config
 Aliases are stored under the file /.gitconfig
 ```
 git config --global alias.co checkout
@@ -61,3 +42,18 @@ git config --global user.email "<email>"
 git config --global user.name
 git config --global user.email
 ```
+
+## chore list 
+Target to automate:
+- git alias
+- cli tools
+- gnome configuration
+- uv
+
+Tested releases:
+- Ubuntu26.06 LTS (AMD64)
+- Ubuntu24.04 LTS (Docker devcontainer)
+
+TODO:
+- [Urgent] INSTALL UBUNTU DRIVERS AND NVIDIA DRIVERS 
+
