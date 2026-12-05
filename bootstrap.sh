@@ -6,7 +6,6 @@ trap 'echo; echo "ERROR: bootstrap failed at line $LINENO"; read -rp "Press Ente
 # --------------------------------------------------
 # Configuration
 # --------------------------------------------------
-
 SCRIPT_NAME="$(basename "$0")"
 
 SELECTION=false
@@ -28,6 +27,8 @@ INSTALL_SPICETIFY=false
 INSTALL_TEAMS=false
 INSTALL_CLAUDE_CODE=false
 INSTALL_OBSIDIAN=false
+INSTALL_CARGO=false
+INSTALL_TLDR=false
 
 YELLOW='\e[33m'
 TXT_COLOR_RESET='\e[0m'
@@ -64,6 +65,8 @@ Selection options (require --selection):
   --teams               Install Teams for Linux
   --claude_code         Install Claude Code
   --obsidian            Install Obsidian
+  --cargo               Install Cargo (RUST)
+  --tldr                Install tldr (tealdeer), requires --cargo
 
 Other options:
   -h, --help            Display this help
@@ -143,6 +146,12 @@ for arg in "$@"; do
         --obsidian)
             INSTALL_OBSIDIAN=true
             ;;
+        --cargo)
+            INSTALL_CARGO=true
+            ;;
+        --tldr)
+            INSTALL_TLDR=true
+            ;;
         -h|--help)
             usage
             exit 0
@@ -181,6 +190,8 @@ if [[ "$INSTALL_ALL" == true ]]; then
     INSTALL_TEAMS=true
     INSTALL_CLAUDE_CODE=true
     INSTALL_OBSIDIAN=true
+    INSTALL_CARGO=true
+    INSTALL_TLDR=true
 fi
 
 if [[ "$SELECTION" == false && "$INSTALL_ALL" == false ]]; then
@@ -205,8 +216,16 @@ if [[ "$SELECTION" == true ]] &&
       "$INSTALL_VLC" == false &&
       "$INSTALL_TEAMS" == false &&
       "$INSTALL_CLAUDE_CODE" == false &&
-      "$INSTALL_OBSIDIAN" == false ]]; then
+      "$INSTALL_OBSIDIAN" == false &&
+      "$INSTALL_CARGO" == false &&
+      "$INSTALL_TLDR" == false ]]; then
     echo "ERROR: Select at least one component."
+    usage
+    exit 1
+fi
+
+if [[ "$INSTALL_TLDR" == true && "$INSTALL_CARGO" == false ]]; then
+    echo "ERROR: --tldr requires --cargo to be selected too."
     usage
     exit 1
 fi
@@ -341,6 +360,28 @@ install_obsidian() {
     run_script obsidian-install.sh
 }
 
+install_cargo(){
+    sudo curl https://sh.rustup.rs -sSf |  sh -s -- -y
+}
+
+install_tldr(){
+    info "Installing Teal Deer"
+    # tldr is not active until you reload bash
+    cargo install tealdeer
+    # shellcheck source=/dev/null
+    source ~/.bashrc
+    tldr --update
+    # tldr autocomplete
+    curl -L -o bash_tealdeer https://raw.githubusercontent.com/tealdeer-rs/tealdeer/main/completion/bash_tealdeer
+    sudo cp ./bash_tealdeer /usr/share/bash-completion/completions/tldr
+}
+
+# --------------------------------------------------
+# Update
+# --------------------------------------------------
+info "UPDATING UBUNTU"
+sudo apt update -y && sudo apt upgrade -y
+
 # --------------------------------------------------
 # Execute selected installations
 # --------------------------------------------------
@@ -361,6 +402,8 @@ install_obsidian() {
 [[ "$INSTALL_TEAMS" == true ]] && install_teams
 [[ "$INSTALL_CLAUDE_CODE" == true ]] && install_claude_code
 [[ "$INSTALL_OBSIDIAN" == true ]] && install_obsidian
+[[ "$INSTALL_CARGO" == true ]] && install_cargo
+[[ "$INSTALL_TLDR" == true ]] && install_tldr
 
 # --------------------------------------------------
 # Remove obsolete packages

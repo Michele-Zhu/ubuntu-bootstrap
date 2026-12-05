@@ -14,7 +14,7 @@ Target to automate:
 
 Tested releases:
 - Ubuntu26.06 LTS (AMD64)
-- Ubuntu24.04 LTS (Docker devcontainer, only `--essentials` tested)
+- Ubuntu24.04 LTS (Docker devcontainer)
 
 TODO:
 - make the installation architecture independent (use env variable or options)
@@ -25,10 +25,15 @@ TODO:
 ### Command to run full install
 Intended usage is from ~/Downloads folder
 ```
-bash ./bootstrap.sh --all
-bash ./templates.sh
+# install everything 
+chmod +x ./bootstrap.sh
+./bootstrap.sh --all
+./templates.sh
 
-\\ You can run a single install as
+# install selected 
+./bootstrap.sh --selection --<package_name>
+
+# You can run a single install as
 sudo bash ./scripts/<install_file>.sh
 ```
 Run as your normal user, not with `sudo`: the script calls `sudo` itself for the steps that need root (apt, snap, writing to /etc and /usr/local/bin) and asks for your password once. Per-user tools (pyenv, claude code, templates) install into your home.
