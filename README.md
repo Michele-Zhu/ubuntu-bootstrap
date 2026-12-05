@@ -28,7 +28,7 @@ Note: it may duplicate existing sources, so check `/etc/apt/sources.list.d/` aft
 sudo apt modernize-sources
 ```
 
-## Git Alias and config
+## Git alias and config
 Aliases are stored under the file /.gitconfig
 ```
 git config --global alias.co checkout
@@ -39,14 +39,13 @@ git config --global alias.st status
 ```
 git config --global user.name "<username>"
 git config --global user.email "<email>"
+# check if they are set
 git config --global user.name
 git config --global user.email
 ```
 
-## chore list 
+## Chore list 
 Target to automate:
-- git alias
-- cli tools
 - gnome configuration
 - uv
 
