@@ -36,7 +36,7 @@ COMPONENTS=(
     "claude_code      | install_claude_code      | Install Claude Code"
     "obsidian         | install_obsidian         | Install Obsidian"
     "cargo            | install_cargo            | Install Cargo (RUST)"
-    "tldr             | install_tldr             | Install tldr (tealdeer), requires --cargo"
+    "tldr             | install_tldr             | Install tldr (tealdeer), requires cargo"
 )
 
 # Split the table: ORDER = flags in install order, FUNC/DESC = lookup by flag
@@ -70,19 +70,19 @@ fi
 usage() {
     cat <<EOF
 Usage:
-  $SCRIPT_NAME --all
-  $SCRIPT_NAME --minimal
-  $SCRIPT_NAME --selection [OPTIONS]
+  $SCRIPT_NAME -a|--all
+  $SCRIPT_NAME -m|--minimal
+  $SCRIPT_NAME -s|--selection PACKAGE...
 
 Main options (pick one):
-  --all                 Install everything
-  --minimal             Install only: ${MINIMAL[*]}
-  --selection           Enable selective installation
+  -a, --all             Install everything
+  -m, --minimal         Install only: ${MINIMAL[*]}
+  -s, --selection       Install only the packages listed after it
 
-Selection options (require --selection):
+Packages (names without --, require -s|--selection):
 EOF
     for flag in "${ORDER[@]}"; do
-        printf "  --%-19s %s\n" "$flag" "${DESC[$flag]}"
+        printf "  %-21s %s\n" "$flag" "${DESC[$flag]}"
     done
     cat <<EOF
 
@@ -90,11 +90,12 @@ Other options:
   -h, --help            Display this help
 
 Examples:
-  $SCRIPT_NAME --all
-  $SCRIPT_NAME --selection --essentials
-  $SCRIPT_NAME --selection --chrome --sublime
-  $SCRIPT_NAME --selection --docker --chrome --vscode
-  $SCRIPT_NAME --selection --essentials --audio --vlc
+  $SCRIPT_NAME -a
+  $SCRIPT_NAME -m
+  $SCRIPT_NAME -s essentials
+  $SCRIPT_NAME -s chrome sublime
+  $SCRIPT_NAME --selection docker_engine chrome vscode
+  $SCRIPT_NAME -s cargo tldr
 
 EOF
 }
@@ -110,13 +111,13 @@ fi
 
 for arg in "$@"; do
     case "$arg" in
-        --all)
+        -a|--all)
             INSTALL_ALL=true
             ;;
-        --minimal)
+        -m|--minimal)
             INSTALL_MINIMAL=true
             ;;
-        --selection)
+        -s|--selection)
             SELECTION=true
             ;;
         -h|--help)
@@ -124,8 +125,8 @@ for arg in "$@"; do
             exit 0
             ;;
         *)
-            flag="${arg#--}"
-            if [[ "$arg" != --* || -z "${FUNC[$flag]:-}" ]]; then
+            flag="$arg"
+            if [[ -z "${FUNC[$flag]:-}" ]]; then
                 echo "ERROR: Unknown option: $arg"
                 usage
                 exit 1
@@ -144,12 +145,12 @@ for mode in "$INSTALL_ALL" "$INSTALL_MINIMAL" "$SELECTION"; do
     [[ "$mode" == true ]] && modes=$((modes + 1))
 done
 if [[ $modes -gt 1 ]]; then
-    echo "ERROR: --all, --minimal and --selection cannot be used together."
+    echo "ERROR: -a|--all, -m|--minimal and -s|--selection cannot be used together."
     exit 1
 fi
 
 if [[ $modes -eq 0 ]]; then
-    echo "ERROR: You must specify --all, --minimal or --selection."
+    echo "ERROR: You must specify -a|--all, -m|--minimal or -s|--selection."
     usage
     exit 1
 fi
@@ -175,7 +176,7 @@ if [[ ${#SELECTED[@]} -eq 0 ]]; then
 fi
 
 if [[ -n "${SELECTED[tldr]:-}" && -z "${SELECTED[cargo]:-}" ]]; then
-    echo "ERROR: --tldr requires --cargo to be selected too."
+    echo "ERROR: tldr requires cargo to be selected too."
     usage
     exit 1
 fi

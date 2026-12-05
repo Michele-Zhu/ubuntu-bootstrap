@@ -7,14 +7,15 @@ This is a set of scripts that makes easy for me to install a Ubuntu machine and 
 chmod +x ./<script-name>.sh
 
 # install everything 
-./bootstrap.sh --all
+./bootstrap.sh -a   # or --all
 ./templates.sh
 
 # install the minimal set (essentials, uv, glab, git-lfs, vscode, docker engine, teams, claude code)
-./bootstrap.sh --minimal
+./bootstrap.sh -m   # or --minimal
 
 # install selected 
-./bootstrap.sh --selection --<package_name>
+./bootstrap.sh -s <package_name> [<package_name> ...]   # or --selection
+./bootstrap.sh -s cargo tldr
 
 # You can run a single install as
 ./scripts/<script-name>.sh
