@@ -8,6 +8,10 @@ trap 'echo; echo "ERROR: bootstrap failed at line $LINENO"; read -rp "Press Ente
 # --------------------------------------------------
 SELECTION=false
 INSTALL_ALL=false
+INSTALL_MINIMAL=false
+
+# Components installed by --minimal (flags from the table below; install order still follows the table)
+MINIMAL=(essentials glab git-lfs vscode docker_engine teams claude_code)
 
 # Components: one line each, "flag | install function | description".
 # The order of this list is the install order.
@@ -55,7 +59,7 @@ SCRIPT_NAME="$(basename "$0")"
 if [[ -d "$HOME/Downloads" ]]; then
     cd "$HOME/Downloads"
 else
-    cd "/workspaces"
+    cd "$HOME"
 fi
 # --------------------------------------------------
 # Help
@@ -65,10 +69,12 @@ usage() {
     cat <<EOF
 Usage:
   $SCRIPT_NAME --all
+  $SCRIPT_NAME --minimal
   $SCRIPT_NAME --selection [OPTIONS]
 
-Main options:
+Main options (pick one):
   --all                 Install everything
+  --minimal             Install only: ${MINIMAL[*]}
   --selection           Enable selective installation
 
 Selection options (require --selection):
@@ -105,6 +111,9 @@ for arg in "$@"; do
         --all)
             INSTALL_ALL=true
             ;;
+        --minimal)
+            INSTALL_MINIMAL=true
+            ;;
         --selection)
             SELECTION=true
             ;;
@@ -128,19 +137,33 @@ done
 # Validate arguments
 # --------------------------------------------------
 
-if [[ "$INSTALL_ALL" == true && "$SELECTION" == true ]]; then
-    echo "ERROR: --all and --selection cannot be used together."
+modes=0
+for mode in "$INSTALL_ALL" "$INSTALL_MINIMAL" "$SELECTION"; do
+    [[ "$mode" == true ]] && modes=$((modes + 1))
+done
+if [[ $modes -gt 1 ]]; then
+    echo "ERROR: --all, --minimal and --selection cannot be used together."
     exit 1
 fi
 
-if [[ "$SELECTION" == false && "$INSTALL_ALL" == false ]]; then
-    echo "ERROR: You must specify --all or --selection."
+if [[ $modes -eq 0 ]]; then
+    echo "ERROR: You must specify --all, --minimal or --selection."
     usage
     exit 1
 fi
 
 if [[ "$INSTALL_ALL" == true ]]; then
     for flag in "${ORDER[@]}"; do SELECTED[$flag]=1; done
+fi
+
+if [[ "$INSTALL_MINIMAL" == true ]]; then
+    for flag in "${MINIMAL[@]}"; do
+        if [[ -z "${FUNC[$flag]:-}" ]]; then
+            echo "ERROR: MINIMAL lists unknown component: $flag"
+            exit 1
+        fi
+        SELECTED[$flag]=1
+    done
 fi
 
 if [[ ${#SELECTED[@]} -eq 0 ]]; then
@@ -198,20 +221,17 @@ install_pyenv() {
     run_script pyenv-install.sh
 }
 
-# not tested yet
 install_yq(){
     info "Installing yq..."
     sudo wget https://github.com/mikefarah/yq/releases/latest/download/yq_linux_amd64 -O /usr/local/bin/yq &&\
     sudo chmod +x /usr/local/bin/yq
 }
 
-# not tested yet
 install_gitlfs(){
     info "Installing git-lfs..."
-    curl -s https://packagecloud.io/install/repositories/github/git-lfs/script.deb.sh | sudo bash
+    curl -fsSL https://packagecloud.io/install/repositories/github/git-lfs/script.deb.sh | sudo bash
 }
 
-# not tested yet
 install_glab() {
     info "Installing gitlab..."
     sudo apt install -y glab

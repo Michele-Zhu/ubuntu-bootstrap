@@ -10,6 +10,9 @@ chmod +x ./bootstrap.sh
 ./bootstrap.sh --all
 ./templates.sh
 
+# install the minimal set (essentials, glab, git-lfs, vscode, docker engine, teams, claude code)
+./bootstrap.sh --minimal
+
 # install selected 
 ./bootstrap.sh --selection --<package_name>
 

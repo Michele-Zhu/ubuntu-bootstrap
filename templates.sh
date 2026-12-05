@@ -1,67 +1,15 @@
 #!/usr/bin/env bash
 # Exit if it fails
-set -e
+set -Eeuo pipefail
+
+# Folder this script lives in, so it works from any current directory
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 echo "Setting up templates"
 
 mkdir -p ~/Templates
 
-touch ~/Templates/"text.txt"
-
-# Python template
-cat > ~/Templates/"python.py" <<'EOF'
-
-def main():
-    pass
-
-
-if __name__ == "__main__":
-    main()
-EOF
-
-# markdown template
-cat > ~/Templates/"markdown.md" <<'EOF'
-# Title
-
-## Overview
-
-Brief description of what this is about.
-
-## Notes
-
-- 
-- 
-- 
-
-## Resources
-
-- 
-EOF
-
-# script template
-cat > ~/Templates/"script.sh" <<'EOF'
-#!/usr/bin/env bash
-
-set -euo pipefail
-
-
-main() {
-    echo "Hello, world!"
-}
-
-
-main "$@"
-EOF
+# Copy every file in templates/ (to add a template, just drop a file in there)
+cp -r "$SCRIPT_DIR/templates/." ~/Templates/
 
 echo "Done!"
-
-# cpp template
-cat > ~/Templates/"main.cpp" << 'EOF'
-#include <iostream>
-
-int main(){
-    using namespace std;
-    cout << "Hello World";
-    return 0;
-}
-EOF
