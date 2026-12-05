@@ -6,7 +6,6 @@ trap 'echo; echo "ERROR: bootstrap failed at line $LINENO"; read -rp "Press Ente
 # --------------------------------------------------
 # Configuration
 # --------------------------------------------------
-SCRIPT_NAME="$(basename "$0")"
 
 SELECTION=false
 INSTALL_ALL=false
@@ -34,6 +33,7 @@ YELLOW='\e[33m'
 TXT_COLOR_RESET='\e[0m'
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_NAME="$(basename "$0")"
 # --------------------------------------------------
 # Help
 # --------------------------------------------------
@@ -263,10 +263,6 @@ while true; do sudo -n true; sleep 60; kill -0 "$$" 2>/dev/null || exit; done 2>
 # Installation functions
 # --------------------------------------------------
 
-info "Updating system packages..."
-sudo apt-get update
-sudo apt-get upgrade -y
-
 install_essentials() {
     info "Installing essentials..."
     sudo apt-get install -y git curl wget gpg tmux
@@ -303,7 +299,7 @@ install_chrome() {
 
 install_gnome_extensions(){
     info "Installing gnome-browser-connector..."
-    sudo apt install gnome-browser-connector
+    sudo apt install -y gnome-browser-connector
 }
 
 install_sublime() {
@@ -361,7 +357,8 @@ install_obsidian() {
 }
 
 install_cargo(){
-    sudo curl https://sh.rustup.rs -sSf |  sh -s -- -y
+    info "Installing Cargo"
+    curl https://sh.rustup.rs -sSf |  sh -s -- -y
 }
 
 install_tldr(){
@@ -379,8 +376,9 @@ install_tldr(){
 # --------------------------------------------------
 # Update
 # --------------------------------------------------
-info "UPDATING UBUNTU"
-sudo apt update -y && sudo apt upgrade -y
+info "Updating system packages..."
+sudo apt-get update
+sudo apt-get upgrade -y
 
 # --------------------------------------------------
 # Execute selected installations
