@@ -238,6 +238,8 @@ install_yq(){
 install_gitlfs(){
     info "Installing git-lfs..."
     curl -fsSL https://packagecloud.io/install/repositories/github/git-lfs/script.deb.sh | sudo bash
+    sudo apt-get install -y git-lfs
+    git lfs install
 }
 
 install_glab() {

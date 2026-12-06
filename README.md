@@ -31,7 +31,7 @@ Components are always installed in the order of the table below, whatever order 
 | `yq` | yq (YAML processor), latest release binary to `/usr/local/bin/yq` | GitHub release | | ✅ |
 | `pyenv` | pyenv plus the build dependencies to compile Python | `scripts/pyenv-install.sh` | | ✅ |
 | `uv` | uv (Python package manager), into your home | astral.sh installer | ✅ | ✅ |
-| `git-lfs` | git-lfs apt repository (packagecloud) | packagecloud script | ✅ | ✅ |
+| `git-lfs` | git-lfs (from the packagecloud apt repository) and runs `git lfs install` to set up its git hooks | apt (packagecloud repo) | ✅ | ✅ |
 | `glab` | GitLab CLI | apt | ✅ | ✅ |
 | `chrome` | Google Chrome (stable) | `scripts/chrome-install.sh` | | ✅ |
 | `gnome-extensions` | GNOME Browser Connector | apt | | ✅ |
