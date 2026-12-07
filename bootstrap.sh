@@ -206,7 +206,7 @@ if [[ $EUID -eq 0 ]]; then
 fi
 
 info "Some steps need root, sudo may ask for your password once..."
-sudo -v
+sudo -n true 2>/dev/null || sudo -v # skip prompt if already sudo || ask for password
 # Keep the sudo timestamp fresh until this script exits, so a long run
 # doesn't prompt again halfway through.
 while true; do sudo -n true; sleep 60; kill -0 "$$" 2>/dev/null || exit; done 2>/dev/null &
