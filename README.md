@@ -92,4 +92,5 @@ TODO:
 - Replace `apt` with `apt-get` in the scripts: `apt` is meant for interactive use and its command-line interface may change between versions, so scripts should use `apt-get`. References:
   - [apt(8) man page (Ubuntu Noble)](https://manpages.ubuntu.com/manpages/noble/man8/apt.8.html)
   - [Docker build best practices](https://docs.docker.com/build/building/best-practices/)
+- current version supports eng systems, migrate to locale agnostic commands. `xgd-user-dir DOWNLOAD`
 
